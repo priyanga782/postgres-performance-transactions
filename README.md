@@ -1,34 +1,35 @@
-# PostgreSQL Query Index Tuning, Execution Plans & ACID Transactions
+# Task 5: PostgreSQL Query Index Tuning, Execution Plans & ACID Transactions
 
-A hands-on database performance tuning and transaction management project built on PostgreSQL (`internship_db`). This repository demonstrates how indexing strategies eliminate full table scans on a **60,000-row** dataset and how **ACID transactions** preserve inventory integrity during concurrent operations.
+## Overview
+This folder contains the SQL implementation and performance analysis for **Task 5**, focusing on optimizing query execution in PostgreSQL (`internship_db`) across a **60,000-row** workload and ensuring data consistency using **ACID transactions**.
 
 ---
 
-## Project Files
+## Folder Contents
 
-| File | Description |
+| File | Purpose |
 | :--- | :--- |
-| [`transaction_scripts.sql`](./transaction_scripts.sql) | Complete SQL workflow: schema/sequence setup, 60,000-row synthetic data generation, before/after `EXPLAIN ANALYZE` queries, index creation, and `COMMIT`/`ROLLBACK` transaction blocks. |
-| [`optimization_report.md`](./optimization_report.md) | Structured performance report comparing execution plans (`Seq Scan` vs. `Index Scan`) and documenting ACID transaction verification. |
+| [`transaction_scripts.sql`](./transaction_scripts.sql) | End-to-end SQL script covering schema updates, 60,000-row data generation, pre- and post-index `EXPLAIN ANALYZE` queries, index creation, and `COMMIT`/`ROLLBACK` transaction tests. |
+| [`optimization_report.md`](./optimization_report.md) | Detailed report comparing execution plans (`Seq Scan` vs. `Index Scan`) and documenting ACID transaction outcomes. |
 
 ---
 
-## Key Highlights
+## Implementation Summary
 
-### 1. Large-Scale Dataset Simulation
-- Configured `stock_qty` tracking on `products` and an auto-incrementing sequence (`orders_order_id_seq`) on `orders`.
-- Generated **60,000 synthetic order records** using PostgreSQL's `generate_series` across `customers`, `products`, and `orders` with realistic status distributions (`Completed`, `Pending`, `Cancelled`).
+### 1. Schema Enhancements & 60,000-Row Dataset
+- Added inventory tracking (`stock_qty`) to the `products` table and configured an auto-incrementing sequence (`orders_order_id_seq`) on `orders.order_id`.
+- Seeded **60,000 synthetic order records** into `orders` using `generate_series` with distributed customer IDs, product IDs, dates, and order statuses (`Completed`, `Pending`, `Cancelled`).
 
-### 2. Query Optimization & Indexing Strategy
-Evaluated query execution plans using `EXPLAIN ANALYZE` before and after creating targeted indexes:
-- **Single-Column B-Tree Index (`idx_orders_customer_id`):** Optimizes customer-level order lookups.
-- **Composite Index (`idx_orders_customer_date`):** Accelerates multi-condition filtering on `(customer_id, order_date)`.
-- **Partial Index (`idx_orders_completed_recent`):** Indexes `order_date` exclusively where `order_status = 'Completed'`, reducing index size and speeding up active-order queries.
+### 2. Index Tuning & Execution Plan Analysis (`EXPLAIN ANALYZE`)
+Benchmarked query execution before and after creating targeted indexes:
+- **B-Tree Index (`idx_orders_customer_id`):** Speeds up single-column filtering on `customer_id`.
+- **Composite Index (`idx_orders_customer_date`):** Optimizes multi-condition queries filtering on `(customer_id, order_date)`.
+- **Partial Index (`idx_orders_completed_recent`):** Indexes `order_date` only where `order_status = 'Completed'`, reducing index footprint and improving lookup speed for completed orders.
 
-### 3. ACID Transaction Management
-- **Atomicity & Durability (`COMMIT`):** Combined order creation (`INSERT`) and inventory deduction (`UPDATE`) inside a single `BEGIN ... COMMIT` block.
-- **Isolation (`FOR UPDATE`):** Applied row-level locking on target product records to prevent race conditions during stock updates.
-- **Rollback Safety (`ROLLBACK`):** Verified that uncommitted stock deductions revert cleanly when a transaction is aborted.
+### 3. ACID Transaction Integrity
+- **Atomicity & Durability (`COMMIT`):** Executed order insertion (`INSERT`) and inventory reduction (`UPDATE`) inside a single `BEGIN ... COMMIT` block.
+- **Isolation (`FOR UPDATE`):** Locked target rows in `products` during stock updates to prevent concurrent race conditions.
+- **Rollback Safety (`ROLLBACK`):** Verified that aborted transactions cleanly revert uncommitted inventory changes.
 
 ---
 
